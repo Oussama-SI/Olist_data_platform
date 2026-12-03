@@ -15,7 +15,7 @@ steps:
     fetchDepth: 0 # Required to fetch all branches and history
 
   - script: |
-      git remote add github https://$(github-token)@github.com/Oussama-SI/Olist_data_platfor.git
+      git remote add github https://$(github-token)@github.com/Oussama-SI/Olist_data_platform.git
       git push github --mirror
     displayName: 'Mirror to GitHub'
 
