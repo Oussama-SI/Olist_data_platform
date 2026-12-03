@@ -1,21 +1,31 @@
 trigger:
   branches:
-    include:
-      - '*' # Triggers on pushes to any branch
-
-pool:
-  vmImage: 'ubuntu-latest'
+    include: ['*']
+  tags:
+    include: ['*']
 
 variables:
-  - group: github-sync
+- group: github_sync
+
+pool:
+  vmImage: ubuntu-latest
 
 steps:
-  - checkout: self
-    persistCredentials: true
-    fetchDepth: 0 # Required to fetch all branches and history
+- checkout: none
 
-  - script: |
-      git remote add github https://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@github.com/Oussama-SI/Olist_data_platform.git
-      git push github --mirror
-    displayName: 'Mirror to GitHub'
+- script: |
+    set -e
 
+    git -c http.extraheader="AUTHORIZATION: bearer $SYSTEM_ACCESSTOKEN" \
+      clone --mirror "$(Build.Repository.Uri)" repo.git
+
+    cd repo.git
+
+    git push --prune \
+      "https://x-access-token:${github_token}@github.com/Oussama-SI/Olist_data_platform.git" \
+      "+refs/heads/*:refs/heads/*" \
+      "+refs/tags/*:refs/tags/*"
+  displayName: Sync to GitHub
+  env:
+    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+    GITHUB_PAT: $(github_token)
