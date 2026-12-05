@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Environment",
+    "displayName": "sparkous",
+    "description": "Environment"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "81d7ec26-0cc2-9594-42f5-351e2feb3f61"
+  }
+}

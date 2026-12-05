@@ -8,23 +8,31 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "732cecce-09b4-4b3a-aa76-fed29d86c514",
-# META       "default_lakehouse_name": "LH_OLIST_BRONZE",
-# META       "default_lakehouse_workspace_id": "66ab4420-f98a-41d6-8829-61298be9dc1d",
+# META       "default_lakehouse": "187532f2-1e2f-4d05-99eb-c756cb418374",
+# META       "default_lakehouse_name": "lh_olist",
+# META       "default_lakehouse_workspace_id": "9bd74d8a-e78d-4b5c-a62f-c9672d8f89a0",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "732cecce-09b4-4b3a-aa76-fed29d86c514"
+# META           "id": "187532f2-1e2f-4d05-99eb-c756cb418374"
 # META         }
 # META       ]
+# META     },
+# META     "environment": {
+# META       "environmentId": "81d7ec26-0cc2-9594-42f5-351e2feb3f61",
+# META       "workspaceId": "00000000-0000-0000-0000-000000000000"
 # META     }
 # META   }
 # META }
 
 # CELL ********************
 
-# Welcome to your new notebook
-# Type here in the cell editor to add code!
-%pip install kaggle
+tables = ['customers', 'geolocation', 'order_items', 'order_payments', 'order_reviews', 'orders',
+        'products', 'sellers', 'product_category_translation']
+
+for table in tables:
+    if spark.catalog.tableExists(f"bronze.{table}"):
+        notebookutils.notebook.exit("Already Ingested")
+
 
 # METADATA ********************
 
@@ -35,12 +43,25 @@
 
 # CELL ********************
 
+# MAGIC %%sql
+# MAGIC CREATE SCHEMA IF NOT EXISTS lh_olist.bronze;
+# MAGIC CREATE SCHEMA IF NOT EXISTS lh_olist.silver;
+
+# METADATA ********************
+
+# META {
+# META   "language": "sparksql",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
 import os
 from datetime import datetime
 
 DATASET_ID = "olistbr/brazilian-ecommerce"
 
-LAKEHOUSE_NAME = "LH_OLIST_BRONZE"
+LAKEHOUSE_NAME = "lh_olist"
 
 DOWNLOAD_DIR = "/tmp/olist"
 
@@ -64,7 +85,9 @@ print("Project configuration completed.")
 # CELL ********************
 
 # os.environ["KAGGLE_USERNAME"] = "your_kaggle_username"
-os.environ["KAGGLE_API_TOKEN"] = "KGAT_a098661c2c44b5e107f8b5472f47f83f"
+API_TOKEN = notebookutils.credentials.getSecret("https://kv-msfab.vault.azure.net/", "kaggle-api")
+os.environ["KAGGLE_API_TOKEN"] = API_TOKEN
+
 
 # METADATA ********************
 
@@ -126,8 +149,6 @@ if len(csv_files) != 9:
 
 # CELL ********************
 
-import glob
-
 BRONZE_PATH = (
     "Files/bronze/olist_raw"
 )
@@ -180,7 +201,7 @@ def ingest_to_bronze(file_path):
     if table_name == "product_category_name_translation":
         table_name = "product_category_translation"
 
-    target_table = f"bronze_olist_{table_name}"
+    target_table = f"bronze.{table_name}"
 
     print("-----------------------------------")
     print(f"Processing: {filename}")
@@ -246,6 +267,7 @@ print("Bronze ingestion function created.")
 
 # CELL ********************
 
+anomaly = False
 bronze_files = [
     f"Files/bronze/olist_raw/{os.path.basename(f)}"
     for f in csv_files
@@ -257,8 +279,12 @@ for file_path in bronze_files:
         ingest_to_bronze(file_path)
 
     except Exception as e:
+        anomaly = True
         print(f"FAILED: {file_path}")
         print(str(e))
+
+if not anomaly:
+    notebookutils.notebook.exit("all done")
 
 # METADATA ********************
 
