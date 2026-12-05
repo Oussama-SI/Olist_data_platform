@@ -1,0 +1,36 @@
+trigger:
+  branches:
+    include: ['*']
+  tags:
+    include: ['*']
+
+variables:
+- group: github_sync
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: none
+
+- script: |
+    set -e
+
+    if [ "$(Build.Repository.Provider)" != "TfsGit" ]; then
+      echo "Wrong source: connect this pipeline to Azure Repos Git, not GitHub."
+      exit 1
+    fi
+
+    git -c http.extraheader="AUTHORIZATION: bearer $SYSTEM_ACCESSTOKEN" \
+      clone --mirror "$(Build.Repository.Uri)" repo.git
+
+    cd repo.git
+
+    git push --prune \
+      "https://x-access-token:${GITHUB_PAT}@github.com/Oussama-SI/Olist_data_platform.git" \
+      "+refs/heads/*:refs/heads/*" \
+      "+refs/tags/*:refs/tags/*"
+  displayName: Sync to GitHub
+  env:
+    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+    GITHUB_PAT: $(github_token)
